@@ -2,6 +2,7 @@ import { ChatOllama } from "@langchain/ollama";
 import { SystemMessage, HumanMessage } from "@langchain/core/messages";
 import { ChatPromptTemplate } from "@langchain/core/prompts";
 import chalk from "chalk";
+import { CommaSeparatedListOutputParser } from "@langchain/core/output_parsers";
 
 const chatModel = new ChatOllama({ baseUrl: 'http://localhost:11434', model: 'mistral', temperature: 0}); // temperature: 0 to get the same anwer.
 
@@ -31,7 +32,7 @@ let input = [ new SystemMessage("Translate the following to French")
 // }
 
 // Using Prompt Template
-const promptTemplate = ChatPromptTemplate.fromMessages( 
+let promptTemplate = ChatPromptTemplate.fromMessages( 
     [ // takes an array of messages (array)
         ["system", "Translate the following from English into {language}" ],
         ["user", "{text}" ]
@@ -41,5 +42,14 @@ const promptTemplate = ChatPromptTemplate.fromMessages(
 let aiResponse = await promptTemplate.pipe(chatModel).invoke( { "language": "german", "text": "How are you?" });
 
 console.log(chalk.green(aiResponse.content));
+
+// Using Parser
+promptTemplate = ChatPromptTemplate.fromTemplate("Provide 5 synonyms for the word {word} comma separated");
+const parser = new CommaSeparatedListOutputParser();
+
+let chain = promptTemplate.pipe(chatModel).pipe(parser);
+
+const response = await chain.invoke({word: "kind"});
+console.log(response);
 
 
